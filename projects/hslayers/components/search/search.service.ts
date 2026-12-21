@@ -72,16 +72,22 @@ export class HsSearchService {
     for (const provider of providers) {
       let providerId = provider;
       if (provider == 'geonames') {
+        const encodedQuery = encodeURIComponent(query);
+        const geonamesHost =
+          window.location.protocol === 'https:'
+            ? 'https://secure.geonames.org'
+            : 'http://api.geonames.org';
+        const proxyEnabled = this.hsConfig.useProxy !== false;
+
         if (this.hsConfig.geonamesUser !== undefined) {
-          url = `http://api.geonames.org/searchJSON?&name_startsWith=${query}&username=${this.hsConfig.geonamesUser}`;
-        } else {
+          url = `${geonamesHost}/searchJSON?name_startsWith=${encodedQuery}&username=${encodeURIComponent(this.hsConfig.geonamesUser)}`;
+        } else if (proxyEnabled) {
           //Username will have to be set in proxy
           url = this.hsProxyService.proxify(
-            `http://api.geonames.org/searchJSON?&name_startsWith=${query}`,
+            `http://api.geonames.org/searchJSON?name_startsWith=${query}`,
           );
-        }
-        if (window.location.protocol == 'https:') {
-          url = this.hsProxyService.proxify(url);
+        } else {
+          url = `${geonamesHost}/searchJSON?name_startsWith=${encodedQuery}`;
         }
       } else if (provider == 'sdi4apps_openapi') {
         url = 'http://portal.sdi4apps.eu/openapi/search?q=' + query;
